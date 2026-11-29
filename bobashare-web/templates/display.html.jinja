@@ -40,6 +40,11 @@
             <link rel="stylesheet" type="text/css" href='{{ state.base_url.join("static/css/highlight/syntax.css").unwrap() }}' crossorigin="anonymous">
         {% else %}
     {% endmatch %}
+    {% match contents %}
+        {% when DisplayType::Markdown{ .. } %}
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+        {% else %}
+    {% endmatch %}
 
     <script
         id="delete-script-element"
