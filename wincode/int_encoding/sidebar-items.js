@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Endian"],"struct":["BigEndian","FixInt","LittleEndian","VarInt"],"trait":["ByteOrder","IntEncoding","PlatformEndian"]};

@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="wincode is a fast, bincode‑compatible serializer/deserializer focused on in‑place initialization and direct memory writes."><title>wincode - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="wincode" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="../crates.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc mod crate"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Crate wincode</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../wincode/index.html">wincode</a><span class="version">0.6.3</span></h2></div><div class="sidebar-elems"><ul class="block"><li><a id="all-types" href="all.html">All Items</a></li></ul><section id="rustdoc-toc"><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#quickstart" title="Quickstart">Quickstart</a></li><li><a href="#motivation" title="Motivation">Motivation</a></li><li><a href="#compatibility" title="Compatibility">Compatibility</a></li><li><a href="#zero-copy-deserialization" title="Zero-copy deserialization">Zero-copy deserialization</a><ul><li><a href="#field-reordering" title="Field reordering">Field reordering</a></li><li><a href="#explicit-padding" title="Explicit padding">Explicit padding</a></li><li><a href="#examples" title="Examples">Examples</a></li><li><a href="#in-place-mutation" title="In-place mutation">In-place mutation</a></li><li><a href="#zerocopy-and-configzerocopy-methods" title="`ZeroCopy` and `config::ZeroCopy` methods"><code>ZeroCopy</code> and <code>config::ZeroCopy</code> methods</a></li></ul></li><li><a href="#crate-features" title="Crate Features">Crate Features</a></li><li><a href="#derive-attributes" title="Derive attributes">Derive attributes</a><ul><li><a href="#top-level" title="Top level">Top level</a></li><li><a href="#field-level" title="Field level">Field level</a></li><li><a href="#variant-level-enum-variants" title="Variant level (enum variants)">Variant level (enum variants)</a></li></ul></li><li><a href="#uninitbuilder" title="UninitBuilder">UninitBuilder</a><ul><li><a href="#safety" title="Safety">Safety</a></li><li><a href="#example" title="Example">Example</a></li></ul></li></ul><h3><a href="#reexports">Crate Items</a></h3><ul class="block"><li><a href="#reexports" title="Re-exports">Re-exports</a></li><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#macros" title="Macros">Macros</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#traits" title="Traits">Traits</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Crate <span>wincode</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/wincode/lib.rs.html#1-516">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>wincode is a fast, bincode‑compatible serializer/deserializer focused on in‑place
+initialization and direct memory writes.</p>
+<p>In short, <code>wincode</code> operates over traits that facilitate direct writes of memory
+into final destinations (including heap-allocated buffers) without intermediate
+staging buffers.</p>
+<h2 id="quickstart"><a class="doc-anchor" href="#quickstart">§</a>Quickstart</h2>
+<p><code>wincode</code> traits are implemented for many built-in types (like <code>Vec</code>, integers, etc.).</p>
+<p>You’ll most likely want to start by using <code>wincode</code> on your own struct types, which can be
+done easily with the derive macros.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(SchemaWrite, SchemaRead)]
+</span><span class="kw">struct </span>MyStruct {
+    data: Vec&lt;u8&gt;,
+    win: bool,
+}
+
+<span class="kw">let </span>val = MyStruct { data: <span class="macro">vec!</span>[<span class="number">1</span>,<span class="number">2</span>,<span class="number">3</span>], win: <span class="bool-val">true </span>};
+<span class="macro">assert_eq!</span>(wincode::serialize(<span class="kw-2">&amp;</span>val).unwrap(), bincode::serialize(<span class="kw-2">&amp;</span>val).unwrap());</code></pre></div><h2 id="motivation"><a class="doc-anchor" href="#motivation">§</a>Motivation</h2>
+<p>Typical Rust API design employs a <em>construct-then-move</em> style of programming.
+Common APIs like <code>Vec::push</code>, iterator adaptors, <code>Box::new</code> (and its <code>Rc</code>/<code>Arc</code>
+variants), and even returning a fully-initialized struct from a function all
+follow this pattern. While this style feels intuitive and ergonomic, it
+inherently entails copying unless the compiler can perform elision – which,
+today, it generally cannot. To see why this is a consequence of the design,
+consider the following code:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code>Box::new(MyStruct::new());</code></pre></div>
+<p><code>MyStruct</code> must be constructed <em>before</em> it can be moved into <code>Box</code>’s allocation.
+This is a classic code ordering problem: to avoid the copy, <code>Box::new</code> needs
+to execute code before <code>MyStruct::new()</code> runs. <code>Vec::push</code>, iterator collection,
+and similar APIs have this same problem.
+(See these <a href="https://hackmd.io/XXuVXH46T8StJB_y0urnYg">design meeting notes</a> or
+or the
+<a href="https://github.com/PoignardAzur/rust-rfcs/blob/placement-by-return/text/0000-placement-by-return.md"><code>placement-by-return</code> RFC</a>
+for a more in-depth discussion on this topic.) The result of this is that even
+performance conscious developers routinely introduce avoidable copying without
+realizing it. <code>serde</code> inherits these issues since it neither attempts to
+initialize in‑place nor exposes APIs to do so.</p>
+<p>These patterns are not inherent limitations of Rust, but are consequences of
+conventions and APIs that do not consider in-place initialization as part of
+their design. The tools for in-place construction <em>do</em> exist (see
+<a href="https://doc.rust-lang.org/1.100.1/core/mem/maybe_uninit/union.MaybeUninit.html" title="union core::mem::maybe_uninit::MaybeUninit"><code>MaybeUninit</code></a> and raw pointer APIs), but they are
+rarely surfaced in libraries and can be cumbersome to use (see <a href="https://doc.rust-lang.org/1.100.1/core/ptr/macro.addr_of_mut.html" title="macro core::ptr::addr_of_mut"><code>addr_of_mut!</code></a>),
+so programmers are often not even aware of them or avoid them.</p>
+<p><code>wincode</code> makes in-place initialization a first class design goal, and fundamentally
+operates on <a href="#traits">traits</a> that facilitate direct writes of memory.</p>
+<h2 id="compatibility"><a class="doc-anchor" href="#compatibility">§</a>Compatibility</h2>
+<ul>
+<li>Produces the same bytes as <code>bincode</code> for the covered shapes when using bincode’s
+default configuration, provided your <a href="trait.SchemaWrite.html" title="trait wincode::SchemaWrite"><code>SchemaWrite</code></a> and <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> schemas and
+<a href="containers/index.html" title="mod wincode::containers"><code>containers</code></a> match the layout implied by your <code>serde</code> types.</li>
+<li>Length encodings are pluggable via <a href="len/trait.SeqLen.html" title="trait wincode::len::SeqLen"><code>SeqLen</code></a>.</li>
+<li>Unlike <code>bincode</code>, this crate will fail to serialize or deserialize large
+dynamic data structures by default, but this can be configured. This is
+done for security and performance, as it allows to preallocate these data
+structures safely.</li>
+</ul>
+<h2 id="zero-copy-deserialization"><a class="doc-anchor" href="#zero-copy-deserialization">§</a>Zero-copy deserialization</h2>
+<p><code>wincode</code>’s zero-copy deserialization is built on the following primitives:</p>
+<ul>
+<li><a href="https://doc.rust-lang.org/1.100.1/std/primitive.u8.html" title="primitive u8"><code>u8</code></a></li>
+<li><a href="https://doc.rust-lang.org/1.100.1/std/primitive.i8.html" title="primitive i8"><code>i8</code></a></li>
+</ul>
+<p>In addition to the following on little endian targets:</p>
+<ul>
+<li><a href="https://doc.rust-lang.org/1.100.1/std/primitive.u16.html" title="primitive u16"><code>u16</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.i16.html" title="primitive i16"><code>i16</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.u32.html" title="primitive u32"><code>u32</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.i32.html" title="primitive i32"><code>i32</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.u64.html" title="primitive u64"><code>u64</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.i64.html" title="primitive i64"><code>i64</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.u128.html" title="primitive u128"><code>u128</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.i128.html" title="primitive i128"><code>i128</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.f32.html" title="primitive f32"><code>f32</code></a>, <a href="https://doc.rust-lang.org/1.100.1/std/primitive.f64.html" title="primitive f64"><code>f64</code></a></li>
+</ul>
+<p>Types with alignment greater than 1 can force the compiler to insert padding into your structs.
+Zero-copy requires padding-free layouts; if the layout has implicit padding, <code>wincode</code> will not
+qualify the type as zero-copy.</p>
+<hr />
+<p>Within <code>wincode</code>, any type that is composed entirely of the above primitives is
+eligible for zero-copy deserialization. This includes arrays, slices, and structs.</p>
+<p>Structs deriving <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> are eligible for zero-copy deserialization
+as long as they are composed entirely of the above zero-copy types, are annotated with
+<code>#[repr(transparent)]</code> or <code>#[repr(C)]</code>, and have no implicit padding. Use appropriate
+field ordering or add explicit padding fields if needed to eliminate implicit padding.</p>
+<p>Note that tuples are <strong>not</strong> eligible for zero-copy deserialization, as Rust does not
+currently guarantee tuple layout.</p>
+<h3 id="field-reordering"><a class="doc-anchor" href="#field-reordering">§</a>Field reordering</h3>
+<p>If your struct has implicit padding, you may be able to reorder fields to avoid it.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[repr(C)]
+</span><span class="kw">struct </span>HasPadding {
+   a: u8,
+   b: u32,
+   c: u16,
+   d: u8,
+}
+
+<span class="attr">#[repr(C)]
+</span><span class="kw">struct </span>ZeroPadding {
+   b: u32,
+   c: u16,
+   a: u8,
+   d: u8,
+}</code></pre></div><h3 id="explicit-padding"><a class="doc-anchor" href="#explicit-padding">§</a>Explicit padding</h3>
+<p>You may need to add an explicit padding field if reordering fields cannot yield
+a padding-free layout.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[repr(C)]
+</span><span class="kw">struct </span>HasPadding {
+   a: u32,
+   b: u16,
+   _pad: [u8; <span class="number">2</span>],
+}</code></pre></div><h3 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h3><h4 id="u8"><a class="doc-anchor" href="#u8">§</a><code>&amp;[u8]</code></h4>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>wincode::{SchemaWrite, SchemaRead};
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+</span><span class="kw">struct </span>ByteRef&lt;<span class="lifetime">'a</span>&gt; {
+    bytes: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8],
+}
+
+<span class="kw">let </span>bytes: Vec&lt;u8&gt; = <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>];
+<span class="kw">let </span>byte_ref = ByteRef { bytes: <span class="kw-2">&amp;</span>bytes };
+<span class="kw">let </span>serialized = wincode::serialize(<span class="kw-2">&amp;</span>byte_ref).unwrap();
+<span class="kw">let </span>deserialized: ByteRef&lt;<span class="lifetime">'_</span>&gt; = wincode::deserialize(<span class="kw-2">&amp;</span>serialized).unwrap();
+<span class="macro">assert_eq!</span>(byte_ref, deserialized);</code></pre></div><h4 id="struct-newtype"><a class="doc-anchor" href="#struct-newtype">§</a>struct newtype</h4>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>wincode::{SchemaWrite, SchemaRead};
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+#[repr(transparent)]
+</span><span class="kw">struct </span>Signature([u8; <span class="number">64</span>]);
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+</span><span class="kw">struct </span>Data&lt;<span class="lifetime">'a</span>&gt; {
+    signature: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>Signature,
+    data: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8],
+}
+
+<span class="kw">let </span>signature = Signature(array::from_fn(|<span class="kw">_</span>| random()));
+<span class="kw">let </span>data = Data {
+    signature: <span class="kw-2">&amp;</span>signature,
+    data: <span class="kw-2">&amp;</span>[<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>],
+};
+<span class="kw">let </span>serialized = wincode::serialize(<span class="kw-2">&amp;</span>data).unwrap();
+<span class="kw">let </span>deserialized: Data&lt;<span class="lifetime">'_</span>&gt; = wincode::deserialize(<span class="kw-2">&amp;</span>serialized).unwrap();
+<span class="macro">assert_eq!</span>(data, deserialized);</code></pre></div><h4 id="u8-n"><a class="doc-anchor" href="#u8-n">§</a><code>&amp;[u8; N]</code></h4>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>wincode::{SchemaWrite, SchemaRead};
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+</span><span class="kw">struct </span>HeaderRef&lt;<span class="lifetime">'a</span>&gt; {
+    magic: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8; <span class="number">7</span>],
+}
+
+<span class="kw">let </span>header = HeaderRef { magic: <span class="string">b"W1NC0D3" </span>};
+<span class="kw">let </span>serialized = wincode::serialize(<span class="kw-2">&amp;</span>header).unwrap();
+<span class="kw">let </span>deserialized: HeaderRef&lt;<span class="lifetime">'_</span>&gt; = wincode::deserialize(<span class="kw-2">&amp;</span>serialized).unwrap();
+<span class="macro">assert_eq!</span>(header, deserialized);</code></pre></div><h3 id="in-place-mutation"><a class="doc-anchor" href="#in-place-mutation">§</a>In-place mutation</h3>
+<p>wincode supports in-place mutation of zero-copy types.
+See <a href="fn.deserialize_mut.html" title="fn wincode::deserialize_mut"><code>deserialize_mut</code></a> or <a href="trait.ZeroCopy.html#method.from_bytes_mut" title="associated function wincode::ZeroCopy::from_bytes_mut"><code>ZeroCopy::from_bytes_mut</code></a> for more details.</p>
+<h3 id="zerocopy-and-configzerocopy-methods"><a class="doc-anchor" href="#zerocopy-and-configzerocopy-methods">§</a><code>ZeroCopy</code> and <code>config::ZeroCopy</code> methods</h3>
+<p>The <a href="trait.ZeroCopy.html" title="trait wincode::ZeroCopy"><code>ZeroCopy</code></a> and <a href="config/trait.ZeroCopy.html" title="trait wincode::config::ZeroCopy"><code>config::ZeroCopy</code></a> traits provide some convenience methods for
+working with zero-copy types.</p>
+<p>See those trait definitions for more details.</p>
+<h2 id="crate-features"><a class="doc-anchor" href="#crate-features">§</a>Crate Features</h2><div class="table"><table><thead><tr><th>Feature</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>std</code></td><td>enabled</td><td>Enables <code>std</code> support.</td></tr>
+<tr><td><code>alloc</code></td><td>enabled automatically when <code>std</code> is enabled</td><td>Enables <code>alloc</code> support.</td></tr>
+<tr><td><code>derive</code></td><td>disabled</td><td>Enables the derive macros for <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> and <a href="trait.SchemaWrite.html" title="trait wincode::SchemaWrite"><code>SchemaWrite</code></a>.</td></tr>
+<tr><td><code>bv</code></td><td>disabled</td><td>Enables support for the <code>bv</code> crate. Encoded values can be decoded by its <code>serde</code> implementation.</td></tr>
+<tr><td><code>bv-strict</code></td><td>disabled</td><td>Enables <code>bv</code> support with canonical encoding and strict decoding. This masks unused padding bits when encoding and rejects non-canonical block counts or padding when decoding.</td></tr>
+<tr><td><code>uuid</code></td><td>disabled</td><td>Enables support for the <code>uuid</code> crate.</td></tr>
+<tr><td><code>uuid-serde-compat</code></td><td>disabled</td><td>Encodes and decodes <code>uuid::Uuid</code> with an additional length prefix, making it compatible with <code>serde</code>’s serialization scheme. Note that enabling this will result in strictly worse performance.</td></tr>
+<tr><td><code>bumpalo</code></td><td>disabled</td><td>Enables support for the <code>bumpalo</code> crate.</td></tr>
+<tr><td><code>zerocopy</code></td><td>disabled</td><td>Enables support for <code>zerocopy</code>’s byte-order-aware numeric types (<code>zerocopy::byteorder::{U16, …, I128, F32, F64}</code>). Each is encoded as its in-memory bytes under any configuration, so they are zero-copy, and a <code>#[repr(C)]</code> struct of them has alignment 1.</td></tr>
+</tbody></table>
+</div><h2 id="derive-attributes"><a class="doc-anchor" href="#derive-attributes">§</a>Derive attributes</h2><h3 id="top-level"><a class="doc-anchor" href="#top-level">§</a>Top level</h3><div class="table"><table><thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>tag_encoding</code></td><td><code>Type</code></td><td><code>None</code></td><td>Specifies the encoding/decoding schema to use for the variant discriminant. Only usable on enums.</td></tr>
+<tr><td><code>assert_zero_copy</code></td><td><code>bool</code>|<code>Path</code></td><td><code>false</code></td><td>Generates compile-time asserts to ensure the type meets zero-copy requirements. Can specify a custom config path, will use the <a href="config/type.DefaultConfig.html" title="type wincode::config::DefaultConfig"><code>DefaultConfig</code></a> if <code>bool</code> form is used.</td></tr>
+<tr><td><code>crate</code></td><td><code>Path</code></td><td><code>::wincode</code></td><td>Specifies the path to the <code>wincode</code> crate. Useful when <code>wincode</code> is renamed in <code>Cargo.toml</code> or re-exported from another module. The path is emitted as written and resolved from the derive expansion site.</td></tr>
+<tr><td><code>context</code></td><td><code>Type</code></td><td><code>None</code></td><td>Makes <code>SchemaRead</code> derive <a href="trait.SchemaReadContext.html" title="trait wincode::SchemaReadContext"><code>SchemaReadContext</code></a> for the given context type instead of <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a>.</td></tr>
+</tbody></table>
+</div><h4 id="context"><a class="doc-anchor" href="#context">§</a><code>context</code></h4>
+<p>A top-level <code>context</code> changes the trait generated by <code>SchemaRead</code> from <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> to
+<a href="trait.SchemaReadContext.html" title="trait wincode::SchemaReadContext"><code>SchemaReadContext</code></a>. Mark each field that should receive the context with
+<code>#[wincode(context)]</code>; unmarked fields continue to use their ordinary <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a>
+implementation. The field marker can also be combined with <code>with</code>, for example
+<code>#[wincode(with = "MyAdapter", context)]</code>.</p>
+<p>Lifetimes appearing in the context type remain tied to the context instead of the serialized
+input. This allows data derived from the context to outlive the input bytes while ordinary
+borrowed fields remain tied to them.</p>
+<p><code>SchemaWrite</code> is unchanged: field-level contexts only select how fields are read.
+<code>UninitBuilder</code> does not currently support types with a top-level context.</p>
+<p>Example:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>bumpalo::{Bump, collections::String};
+<span class="kw">use </span>wincode::{SchemaRead, SchemaWrite, deserialize_with_context, serialize};
+
+<span class="attr">#[derive(SchemaRead, SchemaWrite, Debug, PartialEq)]
+#[wincode(context = <span class="string">"&amp;'bump Bump"</span>)]
+</span><span class="kw">struct </span>Message&lt;<span class="lifetime">'bump</span>&gt; {
+    id: u32,
+    <span class="attr">#[wincode(context)]
+    </span>text: String&lt;<span class="lifetime">'bump</span>&gt;,
+}
+
+<span class="kw">let </span>bump = Bump::new();
+<span class="kw">let </span>message = Message {
+    id: <span class="number">42</span>,
+    text: String::from_str_in(<span class="string">"hello"</span>, <span class="kw-2">&amp;</span>bump),
+};
+
+<span class="kw">let </span>decoded: Message = {
+    <span class="kw">let </span>bytes = serialize(<span class="kw-2">&amp;</span>message).unwrap();
+    deserialize_with_context(<span class="kw-2">&amp;</span>bump, <span class="kw-2">&amp;</span>bytes).unwrap()
+};
+
+<span class="macro">assert_eq!</span>(decoded, message);</code></pre></div><h4 id="tag_encoding"><a class="doc-anchor" href="#tag_encoding">§</a><code>tag_encoding</code></h4>
+<p>Allows specifying the encoding/decoding schema to use for the variant discriminant. Only usable on enums.</p>
+<div class="warning">
+There is no bincode analog to this attribute.
+Specifying this attribute will make your enum incompatible with bincode's default enum encoding.
+If you need strict bincode compatibility, you should implement a custom <code>Deserialize</code> and
+<code>Serialize</code> impl for your enum on the serde / bincode side.
+</div>
+<p>Example:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>wincode::{SchemaWrite, SchemaRead};
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+#[wincode(tag_encoding = <span class="string">"u8"</span>)]
+</span><span class="kw">enum </span>Enum {
+    A,
+    B,
+    C,
+}
+
+<span class="macro">assert_eq!</span>(<span class="kw-2">&amp;</span>wincode::serialize(<span class="kw-2">&amp;</span>Enum::B).unwrap(), <span class="kw-2">&amp;</span><span class="number">1u8</span>.to_le_bytes());</code></pre></div><h3 id="field-level"><a class="doc-anchor" href="#field-level">§</a>Field level</h3><div class="table"><table><thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>with</code></td><td><code>Type</code></td><td><code>None</code></td><td>Overrides the default <code>SchemaRead</code> or <code>SchemaWrite</code> implementation for the field.</td></tr>
+<tr><td><code>skip</code></td><td><code>bool</code>|<code>Expr</code></td><td><code>false</code></td><td>Skips the field during serialization and deserialization (initializing with default value).</td></tr>
+<tr><td><code>context</code></td><td><code>bool</code></td><td><code>false</code></td><td>Reads the field using <a href="trait.SchemaReadContext.html" title="trait wincode::SchemaReadContext"><code>SchemaReadContext</code></a> and the top-level <code>context</code>. Requires a top-level <code>context</code> type.</td></tr>
+</tbody></table>
+</div><h4 id="skip"><a class="doc-anchor" href="#skip">§</a><code>skip</code></h4>
+<p>Allows omitting the field during serialization and deserialization. When type is initialized
+during deserialization, the field will be set to the default value. This is typically
+<code>Default::default()</code> (when using <code>#[wincode(skip)]</code> or <code>#[wincode(skip(default))]</code>), but can
+be overridden by specifying <code>#[wincode(skip(default_val = &lt;value&gt;))]</code>.</p>
+<h3 id="variant-level-enum-variants"><a class="doc-anchor" href="#variant-level-enum-variants">§</a>Variant level (enum variants)</h3><div class="table"><table><thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>tag</code></td><td><code>Expr</code></td><td><code>None</code></td><td>Specifies the discriminant expression for the variant. Only usable on enums.</td></tr>
+</tbody></table>
+</div><h4 id="tag"><a class="doc-anchor" href="#tag">§</a><code>tag</code></h4>
+<p>Specifies the discriminant expression for the variant. Only usable on enums.</p>
+<div class="warning">
+There is no bincode analog to this attribute.
+Specifying this attribute will make your enum incompatible with bincode's default enum encoding.
+If you need strict bincode compatibility, you should implement a custom <code>Deserialize</code> and
+<code>Serialize</code> impl for your enum on the serde / bincode side.
+</div>
+<p>Example:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>wincode::{SchemaWrite, SchemaRead};
+
+<span class="attr">#[derive(SchemaWrite, SchemaRead)]
+</span><span class="kw">enum </span>Enum {
+    <span class="attr">#[wincode(tag = <span class="number">5</span>)]
+    </span>A,
+    <span class="attr">#[wincode(tag = <span class="number">8</span>)]
+    </span>B,
+    <span class="attr">#[wincode(tag = <span class="number">13</span>)]
+    </span>C,
+}
+
+<span class="macro">assert_eq!</span>(<span class="kw-2">&amp;</span>wincode::serialize(<span class="kw-2">&amp;</span>Enum::A).unwrap(), <span class="kw-2">&amp;</span><span class="number">5u32</span>.to_le_bytes());</code></pre></div><h2 id="uninitbuilder"><a class="doc-anchor" href="#uninitbuilder">§</a>UninitBuilder</h2>
+<p>You may have some exotic serialization logic that requires you to implement <code>SchemaRead</code> manually
+for a type. In these scenarios, you’ll likely want to leverage some additional helper methods
+to reduce the amount of boilerplate that is typically required when dealing with uninitialized
+fields.</p>
+<p><code>#[derive(UninitBuilder)]</code> generates a corresponding uninit builder struct for the type.
+The name of the builder struct is the name of the type with <code>UninitBuilder</code> appended.
+E.g., <code>Header</code> -&gt; <code>HeaderUninitBuilder</code>.</p>
+<p>The builder has automatic initialization tracking that does bookkeeping of which fields have been initialized.
+Calling <code>write_&lt;field_name&gt;</code> or <code>read_&lt;field_name&gt;</code>, for example, will mark the field as
+initialized so that it’s properly dropped if the builder is dropped on error or panic.
+Successfully initializing the same field more than once overwrites the previous value without dropping it.
+Repeated initialization may therefore leak resources or skip other destructor side effects.</p>
+<p>The builder struct has the following methods:</p>
+<ul>
+<li><code>from_maybe_uninit_mut</code>
+<ul>
+<li>Creates a new builder from a mutable <code>MaybeUninit</code> reference to the type.</li>
+</ul>
+</li>
+<li><code>into_assume_init_mut</code>
+<ul>
+<li>Assumes the builder is fully initialized, drops it, and returns a mutable reference to the inner type.</li>
+</ul>
+</li>
+<li><code>finish</code>
+<ul>
+<li>Forgets the builder, disabling the drop logic.</li>
+</ul>
+</li>
+<li><code>is_init</code>
+<ul>
+<li>Checks if the builder is fully initialized by checking if all field initialization bits are set.</li>
+</ul>
+</li>
+</ul>
+<p>For each field, the builder struct provides the following methods:</p>
+<ul>
+<li><code>uninit_&lt;field_name&gt;_mut</code>
+<ul>
+<li>Gets a mutable <code>MaybeUninit</code> projection to the <code>&lt;field_name&gt;</code> slot.</li>
+</ul>
+</li>
+<li><code>uninit_&lt;field_name&gt;_ref</code>
+<ul>
+<li>Gets a shared <code>MaybeUninit</code> projection of the <code>&lt;field_name&gt;</code> slot.</li>
+</ul>
+</li>
+<li><code>read_&lt;field_name&gt;</code>
+<ul>
+<li>Reads into a <code>MaybeUninit</code>’s <code>&lt;field_name&gt;</code> slot from the given <a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a>.</li>
+</ul>
+</li>
+<li><code>write_&lt;field_name&gt;</code>
+<ul>
+<li>Writes a <code>MaybeUninit</code>’s <code>&lt;field_name&gt;</code> slot with the given value.</li>
+</ul>
+</li>
+<li><code>init_&lt;field_name&gt;_with</code>
+<ul>
+<li>Initializes the <code>&lt;field_name&gt;</code> slot with a given initializer function.</li>
+</ul>
+</li>
+<li><code>assume_init_&lt;field_name&gt;</code>
+<ul>
+<li>Marks the <code>&lt;field_name&gt;</code> slot as initialized.</li>
+</ul>
+</li>
+</ul>
+<h5 id="safety"><a class="doc-anchor" href="#safety">§</a>Safety</h5>
+<p>Correct code will call <code>finish</code> or <code>into_assume_init_mut</code> once all fields have been initialized.
+Failing to do so will result in the initialized fields being dropped when the builder is dropped, which
+is undefined behavior if the <code>MaybeUninit</code> is later assumed to be initialized (e.g., on successful deserialization).</p>
+<h5 id="example"><a class="doc-anchor" href="#example">§</a>Example</h5>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[derive(SchemaRead, SchemaWrite, UninitBuilder)]
+</span><span class="kw">struct </span>Header {
+    num_required_signatures: u8,
+    num_signed_accounts: u8,
+    num_unsigned_accounts: u8,
+}
+
+<span class="attr">#[derive(SchemaRead, SchemaWrite, UninitBuilder)]
+</span><span class="kw">struct </span>Payload {
+    header: Header,
+    data: Vec&lt;u8&gt;,
+}
+
+<span class="attr">#[derive(SchemaWrite, UninitBuilder)]
+</span><span class="kw">struct </span>Message {
+    payload: Payload,
+}
+
+<span class="comment">// Assume for some reason we have to manually implement `SchemaRead` for `Message`.
+</span><span class="kw">unsafe impl</span>&lt;<span class="lifetime">'de</span>, C: Config&gt; SchemaRead&lt;<span class="lifetime">'de</span>, C&gt; <span class="kw">for </span>Message {
+    <span class="kw">type </span>Dst = Message;
+
+    <span class="kw">fn </span>read(<span class="kw-2">mut </span>reader: <span class="kw">impl </span>Reader&lt;<span class="lifetime">'de</span>&gt;, dst: <span class="kw-2">&amp;mut </span>MaybeUninit&lt;<span class="self">Self</span>::Dst&gt;) -&gt; ReadResult&lt;()&gt; {
+        <span class="kw">let </span><span class="kw-2">mut </span>msg_builder = MessageUninitBuilder::&lt;C&gt;::from_maybe_uninit_mut(dst);
+        <span class="kw">unsafe </span>{
+            msg_builder.init_payload_with(|payload| {
+                <span class="comment">// Note that the order matters here. Values are dropped in reverse
+                // declaration order, and we need to ensure `header_builder` is dropped
+                // before `payload_builder` in the event of an error or panic.
+                </span><span class="kw">let </span><span class="kw-2">mut </span>payload_builder = PayloadUninitBuilder::&lt;C&gt;::from_maybe_uninit_mut(payload);
+                <span class="comment">// payload.header will be marked as initialized if the function succeeds.
+                </span>payload_builder.init_header_with(|header| {
+                    <span class="comment">// Read directly into the projected MaybeUninit&lt;Header&gt; slot.
+                    </span><span class="kw">let </span><span class="kw-2">mut </span>header_builder = HeaderUninitBuilder::&lt;C&gt;::from_maybe_uninit_mut(header);
+                    header_builder.read_num_required_signatures(reader.by_ref())<span class="question-mark">?</span>;
+                    header_builder.read_num_signed_accounts(reader.by_ref())<span class="question-mark">?</span>;
+                    header_builder.read_num_unsigned_accounts(reader.by_ref())<span class="question-mark">?</span>;
+                    header_builder.finish();
+                    <span class="prelude-val">Ok</span>(())
+                })<span class="question-mark">?</span>;
+                <span class="comment">// Alternatively, we could have done `payload_builder.read_header(reader.by_ref())?;`
+                // rather than reading all the fields individually.
+                </span>payload_builder.read_data(reader.by_ref())<span class="question-mark">?</span>;
+                <span class="comment">// Payload is fully initialized, so we forget the builder
+                // to avoid dropping the initialized fields.
+                </span>payload_builder.finish();
+                <span class="prelude-val">Ok</span>(())
+            })<span class="question-mark">?</span>;
+        }
+        <span class="comment">// Message is fully initialized.
+        </span>msg_builder.finish();
+        <span class="prelude-val">Ok</span>(())
+    }
+}
+
+<span class="kw">let </span>msg = Message {
+    payload: Payload {
+        header: Header {
+            num_required_signatures: <span class="number">1</span>,
+            num_signed_accounts: <span class="number">2</span>,
+            num_unsigned_accounts: <span class="number">3
+        </span>},
+        data: <span class="macro">vec!</span>[<span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>]
+    }
+};
+<span class="kw">let </span>serialized = wincode::serialize(<span class="kw-2">&amp;</span>msg).unwrap();
+<span class="kw">let </span>deserialized = wincode::deserialize(<span class="kw-2">&amp;</span>serialized).unwrap();
+<span class="macro">assert_eq!</span>(msg, deserialized);</code></pre></div></div></details><h2 id="reexports" class="section-header">Re-exports<a href="#reexports" class="anchor">§</a></h2><dl class="item-table reexports"><dt id="reexport.Error"><code>pub use error::<a class="enum" href="error/enum.Error.html" title="enum wincode::error::Error">Error</a>;</code></dt><dt id="reexport.ReadError"><code>pub use error::<a class="enum" href="error/enum.ReadError.html" title="enum wincode::error::ReadError">ReadError</a>;</code></dt><dt id="reexport.ReadResult"><code>pub use error::<a class="type" href="error/type.ReadResult.html" title="type wincode::error::ReadResult">ReadResult</a>;</code></dt><dt id="reexport.Result"><code>pub use error::<a class="type" href="error/type.Result.html" title="type wincode::error::Result">Result</a>;</code></dt><dt id="reexport.WriteError"><code>pub use error::<a class="enum" href="error/enum.WriteError.html" title="enum wincode::error::WriteError">WriteError</a>;</code></dt><dt id="reexport.WriteResult"><code>pub use error::<a class="type" href="error/type.WriteResult.html" title="type wincode::error::WriteResult">WriteResult</a>;</code></dt></dl><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="adapter/index.html" title="mod wincode::adapter">adapter</a></dt><dd>Schema adapters that serialize a type by converting it to and from the value
+of an intermediate “wire” schema.</dd><dt><a class="mod" href="config/index.html" title="mod wincode::config">config</a></dt><dd>Global configuration for wincode.</dd><dt><a class="mod" href="containers/index.html" title="mod wincode::containers">containers</a></dt><dd>This module provides specialized implementations of standard library collection types that
+provide control over the length encoding (see <a href="len/trait.SeqLen.html" title="trait wincode::len::SeqLen"><code>SeqLen</code></a>), as well
+as special case opt-in raw-copy overrides (see <a href="macro.pod_wrapper.html" title="macro wincode::pod_wrapper"><code>pod_wrapper!</code></a>).</dd><dt><a class="mod" href="context/index.html" title="mod wincode::context">context</a></dt><dd><a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> context newtypes.</dd><dt><a class="mod" href="error/index.html" title="mod wincode::error">error</a></dt><dd>Error types and helpers.</dd><dt><a class="mod" href="int_encoding/index.html" title="mod wincode::int_encoding">int_<wbr>encoding</a></dt><dd>Integer encoding and byte order configuration.</dd><dt><a class="mod" href="io/index.html" title="mod wincode::io">io</a></dt><dd><a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a> and <a href="io/trait.Writer.html" title="trait wincode::io::Writer"><code>Writer</code></a> implementations.</dd><dt><a class="mod" href="len/index.html" title="mod wincode::len">len</a></dt><dd>Support for heterogenous sequence length encoding.</dd><dt><a class="mod" href="tag_encoding/index.html" title="mod wincode::tag_encoding">tag_<wbr>encoding</a></dt><dd>Tag encoding configuration.</dd></dl><h2 id="macros" class="section-header">Macros<a href="#macros" class="anchor">§</a></h2><dl class="item-table"><dt><a class="macro" href="macro.pod_wrapper.html" title="macro wincode::pod_wrapper">pod_<wbr>wrapper</a></dt><dd>Creates a wrapper type for a type that is represented by raw bytes and does not have any invalid
+bit patterns.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.TypeMeta.html" title="enum wincode::TypeMeta">Type<wbr>Meta</a></dt><dd>Indicates what kind of assumptions can be made when encoding or decoding a type.</dd></dl><h2 id="traits" class="section-header">Traits<a href="#traits" class="anchor">§</a></h2><dl class="item-table"><dt><a class="trait" href="trait.Deserialize.html" title="trait wincode::Deserialize">Deserialize</a></dt><dd>Helper over <a href="trait.SchemaRead.html" title="trait wincode::SchemaRead"><code>SchemaRead</code></a> that automatically constructs a reader
+and initializes a destination.</dd><dt><a class="trait" href="trait.DeserializeOwned.html" title="trait wincode::DeserializeOwned">Deserialize<wbr>Owned</a></dt><dd>A variant of <a href="trait.Deserialize.html" title="trait wincode::Deserialize"><code>Deserialize</code></a> for types that can be deserialized without borrowing from the reader.</dd><dt><a class="trait" href="trait.SchemaRead.html" title="trait wincode::SchemaRead">Schema<wbr>Read</a></dt><dd>Types that can be read (deserialized) from a <a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a>.</dd><dt><a class="trait" href="trait.SchemaReadContext.html" title="trait wincode::SchemaReadContext">Schema<wbr>Read<wbr>Context</a></dt><dd>Types that can be read (deserialized) from a <a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a> with an additional context parameter.</dd><dt><a class="trait" href="trait.SchemaReadOwned.html" title="trait wincode::SchemaReadOwned">Schema<wbr>Read<wbr>Owned</a></dt><dd>A type that can be read (deserialized) from a <a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a> without borrowing from it.</dd><dt><a class="trait" href="trait.SchemaWrite.html" title="trait wincode::SchemaWrite">Schema<wbr>Write</a></dt><dd>Types that can be written (serialized) to a <a href="io/trait.Writer.html" title="trait wincode::io::Writer"><code>Writer</code></a>.</dd><dt><a class="trait" href="trait.Serialize.html" title="trait wincode::Serialize">Serialize</a></dt><dd>Helper over <a href="trait.SchemaWrite.html" title="trait wincode::SchemaWrite"><code>SchemaWrite</code></a> that automatically constructs a writer
+and serializes a source.</dd><dt><a class="trait" href="trait.ZeroCopy.html" title="trait wincode::ZeroCopy">Zero<wbr>Copy</a></dt><dd>Marker trait for types that can be deserialized via direct borrows from a <a href="io/trait.Reader.html" title="trait wincode::io::Reader"><code>Reader</code></a>
+using the default configuration. See <a href="config/trait.ZeroCopy.html" title="trait wincode::config::ZeroCopy"><code>config::ZeroCopy</code></a> for configuration
+aware methods.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.deserialize.html" title="fn wincode::deserialize">deserialize</a></dt><dd>Deserialize a type from the given bytes.</dd><dt><a class="fn" href="fn.deserialize_exact.html" title="fn wincode::deserialize_exact">deserialize_<wbr>exact</a></dt><dd>Deserialize a type from the given bytes and reject trailing bytes.</dd><dt><a class="fn" href="fn.deserialize_from.html" title="fn wincode::deserialize_from">deserialize_<wbr>from</a></dt><dd>Deserialize a type from the given bytes into the given target.</dd><dt><a class="fn" href="fn.deserialize_mut.html" title="fn wincode::deserialize_mut">deserialize_<wbr>mut</a></dt><dd>Deserialize a type from the given bytes, with the ability
+to form mutable references for types that are <a href="trait.ZeroCopy.html" title="trait wincode::ZeroCopy"><code>ZeroCopy</code></a>.
+This can allow mutating the serialized data in place.</dd><dt><a class="fn" href="fn.deserialize_with_context.html" title="fn wincode::deserialize_with_context">deserialize_<wbr>with_<wbr>context</a></dt><dd>Deserialize a type from the given bytes using the provided context.</dd><dt><a class="fn" href="fn.serialize.html" title="fn wincode::serialize">serialize</a></dt><dd>Serialize a type into a <code>Vec</code> of bytes.</dd><dt><a class="fn" href="fn.serialize_into.html" title="fn wincode::serialize_into">serialize_<wbr>into</a></dt><dd>Serialize a type into the given writer.</dd><dt><a class="fn" href="fn.serialized_size.html" title="fn wincode::serialized_size">serialized_<wbr>size</a></dt><dd>Get the size in bytes of the type when serialized.</dd></dl><script type="text/json" id="notable-traits-data">{"IntoIter<T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.IntoIter.html\" title=\"struct core::result::IntoIter\">IntoIter</a>&lt;T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.IntoIter.html\" title=\"struct core::result::IntoIter\">IntoIter</a>&lt;T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = T;</div>","Iter<'_, T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.Iter.html\" title=\"struct core::result::Iter\">Iter</a>&lt;'a, T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;'a, T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.Iter.html\" title=\"struct core::result::Iter\">Iter</a>&lt;'a, T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = <a class=\"primitive\" href=\"https://doc.rust-lang.org/1.100.1/std/primitive.reference.html\">&amp;'a T</a>;</div>","IterMut<'_, T>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.IterMut.html\" title=\"struct core::result::IterMut\">IterMut</a>&lt;'a, T&gt;</code></h3><pre><code><div class=\"where\">impl&lt;'a, T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/1.100.1/core/result/struct.IterMut.html\" title=\"struct core::result::IterMut\">IterMut</a>&lt;'a, T&gt;</div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = <a class=\"primitive\" href=\"https://doc.rust-lang.org/1.100.1/std/primitive.reference.html\">&amp;'a mut T</a>;</div>"}</script></section></div></main></body></html>

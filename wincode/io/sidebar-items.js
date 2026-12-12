@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["BorrowKind","ReadError","WriteError"],"fn":["read_size_limit"],"mod":["slice"],"struct":["Cursor","LimitReader"],"trait":["Reader","Writer"],"type":["ReadResult","WriteResult"]};

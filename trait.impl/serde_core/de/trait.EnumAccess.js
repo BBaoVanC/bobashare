@@ -1,9 +1,9 @@
 (function() {
-    const implementors = Object.fromEntries([["bincode",[["impl&lt;'de, 'a, R, O&gt; <a class=\"trait\" href=\"serde_core/de/trait.EnumAccess.html\" title=\"trait serde_core::de::EnumAccess\">EnumAccess</a>&lt;'de&gt; for &amp;'a mut <a class=\"struct\" href=\"bincode/de/struct.Deserializer.html\" title=\"struct bincode::de::Deserializer\">Deserializer</a>&lt;R, O&gt;<div class=\"where\">where\n    R: <a class=\"trait\" href=\"bincode/de/read/trait.BincodeRead.html\" title=\"trait bincode::de::read::BincodeRead\">BincodeRead</a>&lt;'de&gt; + 'a,\n    O: <a class=\"trait\" href=\"bincode/config/trait.Options.html\" title=\"trait bincode::config::Options\">Options</a>,</div>",0]]],["serde",[]],["serde_core",[]]]);
+    const implementors = Object.fromEntries([["serde",[]],["serde_core",[]],["serde_wincode",[["impl&lt;'de, C, R&gt; <a class=\"trait\" href=\"serde_core/de/trait.EnumAccess.html\" title=\"trait serde_core::de::EnumAccess\">EnumAccess</a>&lt;'de&gt; for <a class=\"struct\" href=\"serde_wincode/struct.Deserializer.html\" title=\"struct serde_wincode::Deserializer\">Deserializer</a>&lt;R, C&gt;<div class=\"where\">where\n    C: <a class=\"trait\" href=\"wincode/config/trait.Config.html\" title=\"trait wincode::config::Config\">Config</a>,\n    R: <a class=\"trait\" href=\"wincode/io/trait.Reader.html\" title=\"trait wincode::io::Reader\">Reader</a>&lt;'de&gt;,</div>",0]]]]);
     if (window.register_implementors) {
         window.register_implementors(implementors);
     } else {
         window.pending_implementors = implementors;
     }
 })()
-//{"start":59,"fragment_lengths":[642,13,18]}
+//{"start":59,"fragment_lengths":[12,18,604]}

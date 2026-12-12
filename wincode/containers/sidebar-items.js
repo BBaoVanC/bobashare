@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["decode_into_container_t","decode_into_slice_t","encode_from_iter","encode_from_iter_prealloc_check"],"macro":[["pod_wrapper",1]],"struct":["AllowDuplicateKeys","Arc","BTreeMap","BTreeSet","BinaryHeap","Box","CheckUniqueKeys","FromIntoIterator","Rc","Vec","VecDeque"],"trait":["DuplicateKeyPolicy"]};

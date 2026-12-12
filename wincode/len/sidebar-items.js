@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["PREALLOCATION_SIZE_LIMIT_USE_CONFIG"],"enum":["PreallocationLimitOverride"],"struct":["FixIntLen","UseIntLen"],"trait":["SeqLen"],"type":["BincodeLen"]};

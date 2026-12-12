@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["header"],"struct":["Error","HeaderName","HeaderValue"],"trait":["Header"]};
+window.SIDEBAR_ITEMS = {"mod":["self"],"struct":["Error","HeaderName","HeaderValue"],"trait":["Header"]};

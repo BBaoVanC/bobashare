@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["TokioExecutor","TokioIo","TokioTimer","WithHyperIo","WithTokioIo"]};
+window.SIDEBAR_ITEMS = {"struct":["TokioExecutor","TokioHandleExecutor","TokioIo","TokioLocalExecutor","TokioTimer","WithHyperIo","WithTokioIo"]};
